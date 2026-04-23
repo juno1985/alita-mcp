@@ -1,0 +1,9 @@
+{
+    "dependencies": [
+        {
+            "name": "examples",
+            "path": "D:/repo/alita-mcp/examples",
+            "type": "python"
+        }
+    ]
+}
