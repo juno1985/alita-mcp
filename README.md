@@ -1,6 +1,6 @@
 # OpenCode MCP 服务器项目
 
-基于Python MCP SDK实现的OpenCode兼容MCP服务器，提供安全的bash命令执行功能。
+基于Python MCP SDK实现的OpenCode兼容MCP服务器,提供安全的bash命令执行功能。
 
 ## 📁 项目结构
 
@@ -28,7 +28,7 @@ pip install -r requirements.txt
 ```
 
 ### 2. 配置依赖库
-编辑 `config/dependencies.json` 文件：
+编辑 `config/dependencies.json` 文件:
 ```json
 {
     "dependencies": [
@@ -59,7 +59,7 @@ python tests/test_connection.py
 
 ## 🔧 配置OpenCode客户端
 
-在你的OpenCode项目中创建 `opencode.json` 文件：
+在你的OpenCode项目中创建 `opencode.json` 文件:
 ```json
 {
     "$schema": "https://opencode.ai/config.json",
@@ -96,7 +96,7 @@ bun mcp test alita-wiki-scanner
 ```
 
 ### 通过OpenCode AI助手
-在与AI助手对话时，可以直接使用bash工具：
+在与AI助手对话时,可以直接使用bash工具:
 ```
 用户: 请使用bash工具查看examples目录的内容
 AI: 我将调用bash工具执行ls命令...
@@ -112,7 +112,7 @@ AI: 我将调用bash工具执行ls命令...
 ## 📝 开发说明
 
 ### 添加新工具
-在 `src/server.py` 中添加新的装饰器函数：
+在 `src/server.py` 中添加新的装饰器函数:
 ```python
 @mcp.tool()
 async def your_tool(param: str) -> str:
@@ -122,7 +122,7 @@ async def your_tool(param: str) -> str:
 ```
 
 ### 调试日志
-如果需要详细日志，修改 `src/server.py` 中的日志级别：
+如果需要详细日志,修改 `src/server.py` 中的日志级别:
 ```python
 logging.basicConfig(level=logging.DEBUG)
 ```
@@ -130,7 +130,7 @@ logging.basicConfig(level=logging.DEBUG)
 ## 🐛 故障排除
 
 ### 端口占用
-如果8080端口被占用，修改 `src/server.py` 中的端口配置：
+如果8080端口被占用,修改 `src/server.py` 中的端口配置:
 ```python
 mcp = FastMCP(
     ...
@@ -153,4 +153,4 @@ mcp = FastMCP(
 欢迎提交Issue和Pull Request
 
 ## 📞 联系方式
-如有问题，请在项目中提交Issue。
+如有问题,请在项目中提交Issue。
