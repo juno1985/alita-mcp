@@ -95,15 +95,14 @@ python tests/test_connection.py
 
 ## 🛠️ 使用方法
 
-### 通过OpenCode CLI
-```bash
-# 查看MCP状态
-bun mcp list
+启动服务器:
 
-# 测试MCP连接
-bun mcp test alita-wiki-scanner
-```
+  Linux/Mac脚本 - 直接使用虚拟环境的Python可执行文件（更可靠）：
+  venv/bin/python -m src.server
 
+  Windows脚本 - 使用虚拟环境的Python：
+  venv\Scripts\python.exe -m src.server
+  
 ### 通过OpenCode AI助手
 在与AI助手对话时,可以直接使用bash工具:
 ```

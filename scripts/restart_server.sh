@@ -9,9 +9,14 @@ echo "OpenCode MCP Server - Restarting"
 echo "============================================================"
 echo ""
 
-# 查找并结束正在运行的 python -m src.server 进程
+# Load configuration from .env file
+if [ -f "$PROJECT_ROOT/.env" ]; then
+    export $(grep -v '^#' "$PROJECT_ROOT/.env" | xargs)
+fi
+
+# 查找并结束正在运行的 ${VENV_PYTHON} -m src.server 进程
 echo "检查是否有正在运行的 MCP Server 进程..."
-PIDS=$(ps aux | grep 'python -m src.server' | grep -v grep | awk '{print $2}')
+PIDS=$(ps aux | grep "$VENV_PYTHON -m src.server" | grep -v grep | awk '{print $2}')
 
 if [ -z "$PIDS" ]; then
     echo "没有发现正在运行的 MCP Server 进程"
@@ -22,7 +27,7 @@ else
     sleep 2
     
     # 检查进程是否已结束
-    STILL_RUNNING=$(ps aux | grep 'python -m src.server' | grep -v grep | awk '{print $2}')
+    STILL_RUNNING=$(ps aux | grep "$VENV_PYTHON -m src.server" | grep -v grep | awk '{print $2}')
     if [ -n "$STILL_RUNNING" ]; then
         echo "进程未能正常结束，尝试强制结束..."
         kill -9 $STILL_RUNNING
@@ -37,4 +42,4 @@ echo "正在启动新的 MCP Server..."
 echo ""
 
 cd "$PROJECT_ROOT"
-python -m src.server
+${VENV_PYTHON} -m src.server

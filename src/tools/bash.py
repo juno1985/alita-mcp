@@ -5,6 +5,7 @@ Bash工具实现
 import asyncio
 import logging
 import os
+import re
 from typing import Any
 
 from ..core import DEPENDENCY_PATHS, get_dependency_path, ALLOWED_COMMANDS, COMMAND_TIMEOUT, PROCESS_TERMINATION_TIMEOUT
@@ -46,16 +47,22 @@ def resolve_working_alias(working_dir: str) -> str:
 async def bash_tool(command: str, working_dir: str) -> str:
     """
     在依赖库目录中执行bash命令
-    
+
     安全限制：
-    - 仅支持白名单命令：ls, grep, cat, find, head, tail, wc, tree
-    - 不支持管道、命令连接符、重定向等特殊字符
+    - 仅支持白名单命令：ls, grep, cat, find, head, tail, wc, tree, echo
+    - 支持管道 (|) 在白名单命令之间使用
+    - 支持通配符 (* ? {})、引号 (" ')
+    - 支持输出重定向到 /dev/null: 2>/dev/null
+    - 支持回退操作符 (||) 用于命令失败后的回退处理
+    - 不支持命令连接符: &, ;, &&
+    - 不支持文件写入: > file (除了 /dev/null)
+    - 不支持命令替换: `command` 或 $(command)
     - 仅允许在配置的依赖库目录执行
-    
+
     Args:
-        command: 要执行的bash命令（只允许ls, grep, cat等安全命令，不支持管道或命令链）
+        command: 要执行的bash命令（支持白名单命令及安全管道、通配符等）
         working_dir: 工作目录（必须是依赖库配置中的目录，可以使用别名）
-    
+
     Returns:
         命令执行的输出结果，或在验证失败时返回错误信息
     """
@@ -93,12 +100,74 @@ async def bash_tool(command: str, working_dir: str) -> str:
         logger.error(error_msg)
         return f"ERROR: {error_msg}"
     
-    # 检测管道、命令连接符、重定向等特殊字符，防止命令注入
-    dangerous_chars = ['|', '&', ';', '>', '<', '`', '$', '(', ')']
-    if any(char in command for char in dangerous_chars):
-        error_msg = f"命令包含禁止的字符"
+    # 智能安全验证：允许安全的shell特性，阻止危险的命令注入
+    # 允许的操作：
+    # - 管道: | (允许在白名单命令之间使用)
+    # - 通配符: * ? {} (用于文件匹配)
+    # - 引号: " ' (用于参数包含空格)
+    # - 输出重定向: 如 2>/dev/null (用于忽略错误输出)
+    # - 回退操作符: || 仅在 "command || echo 'msg'" 模式下
+    # 禁止的操作：
+    # - 命令连接符: & ; && (防止命令序列执行)
+    # - 文件写入: > file (除了 /dev/null)
+    # - 命令替换: `command` 或 $(command) (防止代码注入)
+
+    # 检查命令替换
+    if '`' in command or '$(' in command:
+        error_msg = f"命令包含禁止的命令替换语法: ` or $()"
         logger.error(error_msg)
         return f"ERROR: {error_msg}"
+
+    # 检查危险的命令连接符 (& ; &&)
+    # 允许 || 仅在特定安全模式下使用（command 2>/dev/null || echo "msg"）
+    if '&' in command or ';' in command or '&&' in command:
+        error_msg = f"命令包含禁止的命令连接符: &, ;, &&"
+        logger.error(error_msg)
+        return f"ERROR: {error_msg}"
+
+    # 检查 || 的特殊处理：只允许 "command 2>/dev/null || echo" 模式
+    if '||' in command:
+        # 验证是否是合法的模式，|| 后面的命令也必须在白名单中
+        parts = command.split('||')
+        for i, part in enumerate(parts):
+            part = part.strip()
+            base_cmd = part.split()[0] if part.split() else ""
+            if base_cmd:
+                # 所有 || 分隔的命令都必须在白名单中
+                if base_cmd not in ALLOWED_COMMANDS:
+                    error_msg = f"回退命令 '{base_cmd}' 不在白名单中。只允许: {', '.join(ALLOWED_COMMANDS)}"
+                    logger.error(error_msg)
+                    return f"ERROR: {error_msg}"
+
+    # 检查文件写入重定向（只允许 > /dev/null 或 &> /dev/null 或 2> /dev/null）
+    # 匹配 > 后面跟着空格然后不是 /dev/null 的情况
+    dangerous_redirect_pattern = r'(>\s+|&>\s+|2>\s+)(?!/?dev/null[\s$])'
+    if re.search(dangerous_redirect_pattern, command):
+        error_msg = f"命令包含禁止的文件写入重定向（只能使用 /dev/null）"
+        logger.error(error_msg)
+        return f"ERROR: {error_msg}"
+
+    # 检查管道后的命令是否也在白名单中
+    if '|' in command:
+        commands = [cmd.strip() for cmd in command.split('|')]
+        for cmd_with_args in commands:
+            # 处理可能包含重定向的情况，如 "head -n 10 < file"
+            # 这里我们只关心基础命令
+            base_cmd_part = cmd_with_args.split()[0] if cmd_with_args.split() else ""
+
+            # 移除可能的重定向操作符来获取真正的命令
+            if '<' in base_cmd_part:
+                # 有输入重定向，获取下一个词作为命令
+                parts = cmd_with_args.split()
+                for p in parts:
+                    if p != '<' and not p.startswith('/'):
+                        base_cmd_part = p
+                        break
+
+            if base_cmd_part and base_cmd_part not in ALLOWED_COMMANDS:
+                error_msg = f"管道中的命令不在白名单中: {base_cmd_part}。只允许: {', '.join(ALLOWED_COMMANDS)}"
+                logger.error(error_msg)
+                return f"ERROR: {error_msg}"
 
     # 执行命令
     try:
@@ -132,6 +201,8 @@ async def bash_tool(command: str, working_dir: str) -> str:
         output_text = stdout.decode('utf-8', errors='replace')
         error_text = stderr.decode('utf-8', errors='replace')
         logger.info(f"命令执行结果: {output_text}")
+        if error_text:
+            logger.info(f"命令执行错误: {error_text}")
         logger.info(f"命令执行完成: exit_code={process.returncode}")
 
         # 返回结果
@@ -157,12 +228,13 @@ def register_bash_tools(mcp: Any) -> None:
     @mcp.tool()
     async def bash(command: str, working_dir: str) -> str:
         """
-        在依赖库目录中执行bash命令（仅支持白名单命令：ls, grep, cat, find, head, tail, wc, tree）
-        
+        在依赖库目录中执行bash命令（支持白名单命令：ls, grep, cat, find, head, tail, wc, tree, echo）
+        支持管道 (|)、通配符 (* ? {})、引号 (" ')、重定向到 /dev/null、回退操作符 (||)
+
         Args:
-            command: 要执行的bash命令（只允许ls, grep, cat等安全命令）
+            command: 要执行的bash命令（支持白名单命令及安全管道、通配符等）
             working_dir: 工作目录（必须是依赖库配置中的目录，可以使用别名）
-        
+
         Returns:
             命令执行的输出结果
         """

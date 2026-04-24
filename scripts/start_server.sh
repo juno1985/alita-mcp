@@ -20,4 +20,10 @@ echo ""
 echo "============================================================"
 
 cd "$PROJECT_ROOT"
-python -m src.server
+
+# Load configuration from .env file
+if [ -f ".env" ]; then
+    export $(grep -v '^#' .env | xargs)
+fi
+
+${VENV_PYTHON} -m src.server

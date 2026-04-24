@@ -13,4 +13,9 @@ echo Starting new MCP Server...
 echo.
 
 cd /d "%~dp0.."
-python -m src.server
+
+for /f "tokens=1,2 delims==" %%a in (.env.windows) do (
+    set %%a=%%b
+)
+
+%VENV_PYTHON% -m src.server

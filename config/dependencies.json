@@ -1,14 +1,14 @@
 {
     "dependencies": [
         {
-            "name": "alitacode",
-            "path": "D:\\repo\\alitacode",
+            "name": "OpenHands",
+            "path": "/Users/juno/Documents/GitHub/OpenHands",
             "type": "python"
         },
         {
-            "name": "InterfaceTest",
-            "path": "D:\\repo\\InterfaceTest",
-            "type": "python"
+            "name": "BMAD-METHOD",
+            "path": "/Users/juno/Documents/GitHub/BMad-Openhands/BMAD-METHOD",
+            "type": "document"
         }
     ]
 }

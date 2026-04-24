@@ -12,7 +12,7 @@ DEPENDENCIES_FILE = os.path.join(PROJECT_ROOT, "config", "dependencies.json")
 
 # 白名单命令（基本安全控制）
 ALLOWED_COMMANDS = {
-    'ls', 'grep', 'cat', 'find', 'head', 'tail', 'wc', 'tree'
+    'ls', 'grep', 'cat', 'find', 'head', 'tail', 'wc', 'tree', 'echo'
 }
 
 # 命令执行超时时间（秒）

@@ -17,7 +17,7 @@ mcp = FastMCP(
     name="alita-dependency-scanner",
     instructions="MCP服务器用于在依赖库目录中执行安全的bash命令",
     host="localhost",
-    port=8080,
+    port=8888,
 )
 
 # 导入并注册工具

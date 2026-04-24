@@ -14,4 +14,8 @@ echo.
 echo Press Ctrl+C to stop the server
 echo.
 echo ============================================================
-python src/server.py
+for /f "tokens=1,2 delims==" %%a in (.env.windows) do (
+    set %%a=%%b
+)
+
+%VENV_PYTHON% -m src.server

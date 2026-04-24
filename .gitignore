@@ -45,3 +45,8 @@ Thumbs.db
 .alita/
 _alita-output/
 *.log
+
+# Configuration files (environment specific)
+.env
+.env.windows
+.env.local
