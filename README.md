@@ -7,7 +7,15 @@
 ```
 alita-mcp/
 ├── src/                  # 源代码
-│   └── server.py        # MCP服务器主程序
+│   ├── server.py        # MCP服务器主程序
+│   ├── core/            # 核心配置模块
+│   │   ├── __init__.py  # 模块初始化
+│   │   ├── config.py    # 配置加载，依赖库管理
+│   │   └── constants.py # 常量定义
+│   └── tools/           # MCP工具实现模块
+│       ├── __init__.py  # 模块初始化
+│       ├── bash.py      # bash工具实现
+│       └── dependencies.py # 依赖库工具实现
 ├── tests/               # 测试文件
 │   └── test_connection.py  # 连接测试脚本
 ├── scripts/             # 启动脚本
@@ -76,7 +84,8 @@ python tests/test_connection.py
 ## 📋 功能特性
 
 ### MCP工具
-- **bash**: 在配置的依赖库目录中执行安全的bash命令
+- **bash**: 在配置的依赖库目录中执行安全的bash命令（支持使用别名或完整路径）
+- **list_dependencies**: 返回所有配置的依赖库列表（包含名称和完整路径）
 
 ### 安全特性
 - ✅ 命令白名单: `ls, grep, cat, find, head, tail, wc, tree`
@@ -102,6 +111,30 @@ bun mcp test alita-wiki-scanner
 AI: 我将调用bash工具执行ls命令...
 ```
 
+### 使用别名调用bash工具
+1. **先调用list_dependencies**获取可用的依赖库别名:
+   ```
+   用户: 列出所有配置的依赖库
+   AI: 调用list_dependencies工具...
+   ```
+2. **使用别名执行命令**（比完整路径更方便）:
+   ```
+   用户: 使用alitacode别名执行ls命令
+   AI: 调用bash工具执行ls命令在工作目录alitacode...
+   ```
+
+### 工作流程示例
+```
+1. 调用list_dependencies获取依赖库列表
+   → 返回: [{"name": "alitacode", "path": "D:\\repo\\alitacode"}, ...]
+
+2. 使用别名调用bash工具
+   → bash(command="ls", working_dir="alitacode")
+   
+   或使用完整路径（依然支持）
+   → bash(command="ls", working_dir="D:\\repo\\alitacode")
+```
+
 ## 🔍 技术栈
 
 - **Python MCP SDK**: v1.27.0
@@ -111,15 +144,38 @@ AI: 我将调用bash工具执行ls命令...
 
 ## 📝 开发说明
 
+### 代码结构
+- **src/core/** - 核心配置模块
+  - `constants.py`: 定义常量（项目根目录、配置文件路径、白名单命令）
+  - `config.py`: 加载和管理依赖库配置，提供别名解析
+  - `__init__.py`: 导出核心配置供其他模块使用
+
+- **src/tools/** - MCP工具实现模块
+  - `bash.py`: bash命令执行工具，支持别名解析
+  - `dependencies.py`: 依赖库列表查询工具
+  - `__init__.py`: 导出工具注册函数
+
+- **src/server.py** - 服务器主程序
+  - 创建FastMCP实例
+  - 注册所有工具
+  - 启动服务器
+
 ### 添加新工具
-在 `src/server.py` 中添加新的装饰器函数:
-```python
-@mcp.tool()
-async def your_tool(param: str) -> str:
-    """工具描述"""
-    # 实现工具逻辑
-    return "结果"
-```
+1. 在 `src/tools/` 中创建新模块（如 `new_tool.py`）
+2. 实现工具函数和注册函数：
+   ```python
+   async def new_tool_tool(param: str) -> str:
+       """工具实现"""
+       return "结果"
+   
+   def register_new_tools(mcp):
+       @mcp.tool()
+       async def new_tool(param: str) -> str:
+           """工具描述"""
+           return await new_tool_tool(param)
+   ```
+3. 在 `src/tools/__init__.py` 中导出注册函数
+4. 在 `src/server.py` 中调用注册函数
 
 ### 调试日志
 如果需要详细日志,修改 `src/server.py` 中的日志级别:

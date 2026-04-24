@@ -20,4 +20,4 @@ echo ""
 echo "============================================================"
 
 cd "$PROJECT_ROOT"
-python src/server.py
+python -m src.server

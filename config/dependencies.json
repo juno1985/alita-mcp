@@ -1,8 +1,13 @@
 {
     "dependencies": [
         {
-            "name": "examples",
-            "path": "D:/repo/alita-mcp/examples",
+            "name": "alitacode",
+            "path": "D:\\repo\\alitacode",
+            "type": "python"
+        },
+        {
+            "name": "InterfaceTest",
+            "path": "D:\\repo\\InterfaceTest",
             "type": "python"
         }
     ]
