@@ -46,9 +46,23 @@ def register_dependency_tools(mcp: Any) -> None:
     @mcp.tool()
     async def list_dependencies() -> str:
         """
-        返回所有配置的依赖库列表（名称和完整路径的JSON数组）
-        
+        Lists all available external dependency libraries that contain supplementary knowledge and reference code.
+
+        CALL THIS FIRST when you need to explore external repositories for implementation patterns,
+        reference code, or specific API usage examples. This helps when the current codebase lacks
+        relevant examples or when you need to understand how other projects solve similar problems.
+
+        The returned JSON contains library names and their file system paths. Use the 'name' field
+        as a working_dir alias with the 'bash' tool to explore code in that library.
+
+        Example workflow:
+        1. Call this tool to see available libraries
+        2. Use 'bash' tool with the library name as working_dir to explore:
+           - `grep` to search for specific patterns
+           - `cat` to read specific files
+           - `find` to locate relevant code
+
         Returns:
-            依赖库列表的JSON字符串
+            JSON array with objects containing 'name' (alias) and 'path' (filesystem path) for each library
         """
         return await list_dependencies_tool()

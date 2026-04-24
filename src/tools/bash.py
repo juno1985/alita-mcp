@@ -228,14 +228,33 @@ def register_bash_tools(mcp: Any) -> None:
     @mcp.tool()
     async def bash(command: str, working_dir: str) -> str:
         """
-        在依赖库目录中执行bash命令（支持白名单命令：ls, grep, cat, find, head, tail, wc, tree, echo）
-        支持管道 (|)、通配符 (* ? {})、引号 (" ')、重定向到 /dev/null、回退操作符 (||)
+        Executes safe bash commands in external dependency library directories to explore and analyze code.
+
+        Use this AFTER calling 'list_dependencies' to explore available libraries. This tool helps you
+        discover implementation patterns, reference code, and API examples from external repositories.
+
+        Common exploration patterns:
+        - `grep -r "function_name" .` - Search for specific function implementations
+        - `find . -name "*.py" | head -20` - List Python files to understand structure
+        - `cat src/example.py` - Read specific files to see implementation details
+        - `ls -la` - Browse directory structure
+
+        IMPORTANT: The working_dir must be either:
+        - A library name alias returned by 'list_dependencies'
+        - A full path from the 'path' field in 'list_dependencies'
+
+        Supported commands: ls, grep, cat, find, head, tail, wc, tree, echo
 
         Args:
-            command: 要执行的bash命令（支持白名单命令及安全管道、通配符等）
-            working_dir: 工作目录（必须是依赖库配置中的目录，可以使用别名）
+            command: Bash command to execute (supports whitelist commands, pipes, wildcards)
+            working_dir: Directory name alias from list_dependencies or full filesystem path
 
         Returns:
-            命令执行的输出结果
+            Command output with search results or file contents
+
+        Examples:
+            - bash("grep -r 'useState' .", "react-library")
+            - bash("cat src/components/Button.tsx", "design-system")
+            - bash("find . -name '*.test.ts'", "testing-framework")
         """
         return await bash_tool(command, working_dir)
